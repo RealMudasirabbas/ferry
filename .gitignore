@@ -1,0 +1,6 @@
+node_modules/
+bench-tmp/
+demo-src/
+demo-dest/
+*.ferrypart
+.env

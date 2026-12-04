@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ferry</title>
+<style>
+:root { --bg:#f4f6fb; --card:#fff; --text:#172036; --muted:#5f6b85; --border:#dde3ee; --accent:#0f766e; --accent-soft:#e0f2f1; --danger:#c62828; --warn:#fff6e0; color-scheme:light; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0f1422; --card:#182033; --text:#e6eaf4; --muted:#97a3bd; --border:#2a3550; --accent:#2dd4bf; --accent-soft:#163a3a; --danger:#ff7a7a; --warn:#3a2e12; color-scheme:dark; } }
+* { box-sizing:border-box } body { margin:0; background:var(--bg); color:var(--text) }
+header { display:flex; align-items:center; gap:10px; padding:12px 20px; background:var(--card); border-bottom:1px solid var(--border) }
+header h1 { font-size:1.2rem; margin:0 } header small { color:var(--muted) }
+main { display:grid; grid-template-columns:1fr 360px; gap:16px; padding:16px 20px; max-width:1300px; margin:auto }
+@media (max-width:900px) { main { grid-template-columns:1fr } }
+.card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px }
+h2 { font-size:1rem; margin:0 0 12px } h3 { font-size:.85rem; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin:16px 0 6px }
+button, select, input { font:inherit; color:inherit } button { cursor:pointer; border:1px solid var(--border); background:var(--card); border-radius:9px; padding:.45rem .8rem }
+button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600 } @media (prefers-color-scheme: dark) { button.primary { color:#0f1422 } }
+button:disabled { opacity:.5; cursor:default } select, input[type=text] { border:1px solid var(--border); background:var(--card); border-radius:9px; padding:.45rem .6rem }
+.row { display:flex; gap:8px; align-items:center; flex-wrap:wrap } .grow { flex:1; min-width:0 }
+.chips { display:flex; flex-direction:column; gap:4px; margin:6px 0 }
+.chip { display:flex; align-items:center; gap:8px; background:var(--bg); border-radius:8px; padding:6px 10px; font-size:.9rem }
+.chip span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .chip button { border:none; padding:0 4px }
+.muted { color:var(--muted) } .small { font-size:.85rem } .mono { font-family:ui-monospace,Consolas,monospace }
+.job { border:1px solid var(--border); border-radius:12px; padding:12px; margin-top:10px }
+.bar { height:8px; background:var(--border); border-radius:4px; overflow:hidden; margin:8px 0 } .bar i { display:block; height:100%; background:var(--accent); transition:width .3s }
+.job.done .bar i { background:#1b7f45 } .job.cancelled .bar i { background:var(--muted) }
+.errors { background:var(--warn); border-radius:8px; padding:8px 10px; margin-top:8px; font-size:.85rem; max-height:160px; overflow:auto }
+.qr { display:flex; justify-content:center; background:#fff; border-radius:12px; padding:8px; width:max-content; margin:auto }
+.list { list-style:none; margin:0; padding:0; display:grid; gap:4px }
+dialog { border:none; border-radius:16px; padding:0; width:min(720px,94vw); max-height:86vh; background:var(--card); color:var(--text) }
+dialog::backdrop { background:rgba(10,15,30,.55) }
+.dlg-head { padding:14px 16px; border-bottom:1px solid var(--border); display:grid; gap:8px }
+.dlg-list { overflow:auto; max-height:52vh; padding:6px 8px }
+.entry { display:flex; align-items:center; gap:10px; padding:7px 8px; border-radius:8px } .entry:hover { background:var(--accent-soft) }
+.entry .name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer }
+.dlg-foot { padding:12px 16px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:flex-end }
+.empty { padding:20px; text-align:center; color:var(--muted) }
+</style>
+</head>
+<body>
+<header><span style="font-size:1.5rem">⛴️</span><h1>Ferry</h1><small>fast copying · phone ↔ PC over Wi-Fi</small></header>
+<main>
+  <section class="card">
+    <h2>Copy or move files</h2>
+    <h3>From</h3>
+    <div class="chips" id="sources"><div class="muted small">Nothing chosen yet.</div></div>
+    <button id="add-src">+ Add files or folders…</button>
+    <h3>To</h3>
+    <div class="row"><input type="text" id="dest" class="grow mono" placeholder="Choose a destination folder" readonly><button id="pick-dest">Choose…</button></div>
+    <h3>Options</h3>
+    <div class="row">
+      <label><input type="radio" name="mode" value="copy" checked> Copy</label>
+      <label><input type="radio" name="mode" value="move"> Move</label>
+      <select id="conflict" title="When a file already exists in the destination">
+        <option value="skip-identical">If it already exists: skip identical, replace others (resumes)</option>
+        <option value="overwrite">If it already exists: replace</option>
+        <option value="rename">If it already exists: keep both</option>
+        <option value="skip">If it already exists: skip</option>
+      </select>
+      <label title="Read the copy back and compare it with the original (slower, safest)"><input type="checkbox" id="verify"> Verify</label>
+    </div>
+    <p><button class="primary" id="start" disabled>Start</button></p>
+    <div id="jobs"></div>
+  </section>
+
+  <aside class="card">
+    <h2>📱 Phone ↔ PC</h2>
+    <p class="small muted">Phone and PC on the <b>same Wi-Fi</b>. Scan with the phone's camera:</p>
+    <div class="qr" id="qr"></div>
+    <p class="small mono" style="word-break:break-all" id="link"></p>
+    <p class="small muted" id="nolan"></p>
+    <h3>Files from the phone go to</h3>
+    <div class="row"><span class="small mono grow" id="inbox"></span><button id="open-inbox" class="small">Open</button><button id="change-inbox" class="small">Change…</button></div>
+    <ul class="list small" id="received"></ul>
+    <h3>Files the phone can download</h3>
+    <ul class="list" id="shared"></ul>
+    <button id="share-add">+ Share files with the phone…</button>
+  </aside>
+</main>
+
+<dialog id="browser">
+  <div class="dlg-head">
+    <b id="dlg-title">Choose</b>
+    <div class="row"><button id="dlg-up">↑ Up</button><span class="mono small grow" id="dlg-path"></span></div>
+  </div>
+  <div class="dlg-list" id="dlg-list"></div>
+  <div class="dlg-foot"><span class="muted small grow" id="dlg-hint"></span><button id="dlg-cancel">Cancel</button><button class="primary" id="dlg-ok">OK</button></div>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const api = async (url, body, method) => {
+  const res = await fetch(url, body === undefined && !method ? {} : { method: method || 'POST', headers: { 'X-Ferry': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+};
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const bytes = (n) => { const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return `${n.toFixed(i ? (n < 10 ? 2 : 1) : 0)} ${u[i]}`; };
+const time = (s) => (s == null || !isFinite(s) ? '…' : s < 60 ? `${Math.round(s)}s` : s < 3600 ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`);
+const base = (p) => p.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || p;
+
+// ---------- choosing sources and destination ----------
+let sources = [];
+function renderSources() {
+  $('sources').innerHTML = sources.length
+    ? sources.map((s, i) => `<div class="chip"><span title="${esc(s)}">📄 ${esc(s)}</span><button data-i="${i}" aria-label="Remove">✕</button></div>`).join('')
+    : '<div class="muted small">Nothing chosen yet.</div>';
+  $('sources').querySelectorAll('button').forEach((b) => (b.onclick = () => { sources.splice(+b.dataset.i, 1); renderSources(); }));
+  $('start').disabled = !sources.length || !$('dest').value;
+}
+
+// A simple folder browser (a web page can't open Windows' own file dialog for real paths).
+let dlg = { mode: 'files', path: '', picked: new Set(), resolve: null };
+async function browse(mode, title, start = '') {
+  dlg = { mode, path: start, picked: new Set(), resolve: null };
+  $('dlg-title').textContent = title;
+  $('dlg-hint').textContent = mode === 'folder' ? 'Open the folder you want, then press OK.' : 'Tick files and folders, then press OK.';
+  await openDir(start);
+  $('browser').showModal();
+  return new Promise((r) => (dlg.resolve = r));
+}
+async function openDir(p) {
+  try {
+    const d = await api('/api/list?path=' + encodeURIComponent(p));
+    dlg.path = d.path;
+    dlg.parent = d.parent;
+    $('dlg-path').textContent = d.path || 'This PC';
+    $('dlg-up').disabled = d.parent === null;
+    const rows = d.entries.filter((e) => dlg.mode !== 'folder' || e.dir);
+    $('dlg-list').innerHTML = rows.length ? rows.map((e, i) => `
+      <div class="entry">
+        ${dlg.mode !== 'folder' && d.path ? `<input type="checkbox" data-i="${i}" ${dlg.picked.has(e.path) ? 'checked' : ''}>` : ''}
+        <span class="name" data-i="${i}">${e.dir ? '📁' : '📄'} ${esc(e.name)}</span>
+        <span class="muted small">${e.dir ? '' : bytes(e.size)}</span>
+      </div>`).join('') : '<div class="empty">Empty folder</div>';
+    $('dlg-list').querySelectorAll('.name').forEach((el) => {
+      const e = rows[+el.dataset.i];
+      el.onclick = () => (e.dir ? openDir(e.path) : null);
+    });
+    $('dlg-list').querySelectorAll('input[type=checkbox]').forEach((cb) => {
+      const e = rows[+cb.dataset.i];
+      cb.onchange = () => (cb.checked ? dlg.picked.add(e.path) : dlg.picked.delete(e.path));
+    });
+  } catch (err) {
+    $('dlg-list').innerHTML = `<div class="empty">${esc(err.message)}</div>`;
+  }
+}
+$('dlg-up').onclick = () => openDir(dlg.parent ?? '');
+$('dlg-cancel').onclick = () => { $('browser').close(); dlg.resolve?.(null); };
+$('dlg-ok').onclick = () => {
+  $('browser').close();
+  if (dlg.mode === 'folder') dlg.resolve?.(dlg.path || null);
+  else dlg.resolve?.([...dlg.picked]);
+};
+let lastDir = '';
+$('add-src').onclick = async () => {
+  const picked = await browse('files', 'Add files or folders', lastDir);
+  if (picked?.length) {
+    lastDir = dlg.path;
+    sources = [...new Set([...sources, ...picked])];
+    renderSources();
+  }
+};
+$('pick-dest').onclick = async () => {
+  const p = await browse('folder', 'Choose the destination folder', $('dest').value || lastDir);
+  if (p) { $('dest').value = p; renderSources(); }
+};
+$('start').onclick = async () => {
+  try {
+    await api('/api/jobs', {
+      sources, dest: $('dest').value,
+      mode: document.querySelector('input[name=mode]:checked').value,
+      conflict: $('conflict').value, verify: $('verify').checked,
+    });
+    sources = [];
+    renderSources();
+    pollJobs();
+  } catch (e) { alert(e.message); }
+};
+
+// ---------- jobs ----------
+let jobTimer;
+async function pollJobs() {
+  clearTimeout(jobTimer);
+  const jobs = await api('/api/jobs').catch(() => []);
+  $('jobs').innerHTML = jobs.map((j) => {
+    const pct = j.totalBytes ? (100 * j.doneBytes) / j.totalBytes : j.status === 'done' ? 100 : 0;
+    const label = { scanning: 'Counting files…', copying: j.mode === 'move' ? 'Moving' : 'Copying', paused: 'Paused', done: 'Finished', cancelled: 'Cancelled' }[j.status];
+    const what = j.sources.length === 1 ? base(j.sources[0]) : `${j.sources.length} items`;
+    const active = j.status === 'copying' || j.status === 'paused' || j.status === 'scanning';
+    return `<div class="job ${j.status}">
+      <div class="row"><b class="grow">${label}: ${esc(what)} → ${esc(j.dest)}</b><span class="muted small">${pct.toFixed(0)}%</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="small muted">${j.doneFiles.toLocaleString()} of ${j.totalFiles.toLocaleString()} files · ${bytes(j.doneBytes)} of ${bytes(j.totalBytes)}
+        ${j.status === 'copying' ? ` · ${bytes(j.speed)}/s · ${time(j.eta)} left` : ` · ${time(j.elapsed)}`}${j.skippedFiles ? ` · ${j.skippedFiles} already there` : ''}</div>
+      ${j.current.length && active ? `<div class="small muted mono" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(j.current[0])}</div>` : ''}
+      <div class="row" style="margin-top:8px">
+        ${j.status === 'copying' ? `<button data-a="pause" data-id="${j.id}">Pause</button>` : ''}
+        ${j.status === 'paused' ? `<button data-a="resume" data-id="${j.id}">Resume</button>` : ''}
+        ${active ? `<button data-a="cancel" data-id="${j.id}">Cancel</button>` : ''}
+        ${!active && j.errors.length ? `<button data-a="retry" data-id="${j.id}">Retry ${j.errors.length} failed</button>` : ''}
+        ${!active ? `<button data-open="${esc(j.dest)}">Open folder</button><button data-a="forget" data-id="${j.id}">Clear</button>` : ''}
+      </div>
+      ${j.errors.length ? `<div class="errors">${j.errors.map((e) => `⚠ ${esc(e.path)}: ${esc(e.message)}`).join('<br>')}</div>` : ''}
+    </div>`;
+  }).join('');
+  $('jobs').querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => api(`/api/jobs/${b.dataset.id}/${b.dataset.a}`).then(pollJobs)));
+  $('jobs').querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => api('/api/open', { path: b.dataset.open })));
+  const busy = jobs.some((j) => ['copying', 'paused', 'scanning'].includes(j.status));
+  jobTimer = setTimeout(pollJobs, busy ? 700 : 3000);
+}
+
+// ---------- phone ----------
+async function pollPhone() {
+  try {
+    const p = await api('/api/phone');
+    if ($('qr').dataset.link !== p.link) { $('qr').innerHTML = p.qr; $('qr').dataset.link = p.link; }
+    $('link').textContent = p.link;
+    $('nolan').textContent = p.lan ? '' : 'No Wi-Fi / network address found: connect this PC to your Wi-Fi.';
+    $('inbox').textContent = p.inbox;
+    $('received').innerHTML = p.received.slice(0, 8).map((r) => `<li>📥 ${esc(r.name)} <span class="muted">${bytes(r.size)}</span></li>`).join('');
+    $('shared').innerHTML = p.shared.length ? p.shared.map((s) => `<li class="chip"><span>📤 ${esc(s.name)} <span class="muted">${bytes(s.size)}</span></span><button data-id="${s.id}" aria-label="Stop sharing">✕</button></li>`).join('') : '<li class="muted small">Nothing shared.</li>';
+    $('shared').querySelectorAll('button').forEach((b) => (b.onclick = () => api('/api/share/' + b.dataset.id, {}, 'DELETE').then(pollPhone)));
+  } catch {}
+  setTimeout(pollPhone, 3000);
+}
+$('open-inbox').onclick = () => api('/api/open', { path: $('inbox').textContent });
+$('change-inbox').onclick = async () => {
+  const p = await browse('folder', 'Where should files from the phone go?', $('inbox').textContent);
+  if (p) { await api('/api/inbox', { dir: p }); pollPhone(); }
+};
+$('share-add').onclick = async () => {
+  const picked = await browse('files', 'Share files with the phone', lastDir);
+  if (picked?.length) { lastDir = dlg.path; await api('/api/share', { paths: picked }); pollPhone(); }
+};
+
+// ---------- "Send to → Ferry" from File Explorer ----------
+async function pollPending() {
+  const p = await api('/api/pending').catch(() => []);
+  if (p.length) { sources = [...new Set([...sources, ...p])]; renderSources(); window.focus(); }
+  setTimeout(pollPending, 1500);
+}
+
+renderSources();
+pollJobs();
+pollPhone();
+pollPending();
+</script>
+</body>
+</html>

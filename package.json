@@ -1,0 +1,24 @@
+{
+  "name": "ferry",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fast file copying for Windows (parallel, pause/resume, verify, never stops on one error) plus phone <-> PC transfer over Wi-Fi.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/server.ts",
+    "copy": "node src/cli.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "check": "tsc --noEmit && node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/qrcode": "^1.5.5",
+    "typescript": "^5.9.3"
+  }
+}
