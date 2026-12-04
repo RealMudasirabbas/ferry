@@ -4,7 +4,18 @@ Fast file copying for Windows, plus phone ↔ PC transfer over Wi-Fi. No cables 
 
 - **Copy or move** files and folders with many copies running at once. You can pause, resume, cancel and retry what failed. If a copy is interrupted, running it again picks up where it stopped. Optionally, Ferry checks every file with SHA-256 after copying.
 - **Phone to PC and PC to phone:** scan a QR code, and the phone's browser can send photos and videos to the PC or download files you shared. No app is needed on the phone.
-- Works from File Explorer: **right-click → Send to → Ferry (fast copy)**.
+- Works from File Explorer: **Paste with Ferry** after Copy or Cut, or **right-click → Send to → Ferry (fast copy)**.
+
+## Paste with Ferry (Windows stays the fallback)
+
+Copy or cut files as usual (Ctrl+C / Ctrl+X). Then right-click a folder, or empty space inside one, and choose **Paste with Ferry**. In Windows 11 it is under *Show more options*, or hold Shift while right-clicking.
+
+- Copy → Ferry copies; Cut → Ferry moves and empties the clipboard, as Windows does.
+- If names already exist there, Ferry asks once: replace changed files, keep both, or cancel. It never replaces anything silently.
+- Ferry starts itself if it isn't running, and opens its page unless a Ferry tab is already open.
+- **Windows is the fallback.** Normal Ctrl+V is not changed. Ferry also hands the job to the Windows copier (same window, questions and Undo) whenever it can't do it itself: when Ferry can't start, or when you paste into the same folder (Windows makes "name - Copy"). The reason is noted in `%TEMP%\ferry-paste.log`.
+
+Why not replace Ctrl+V itself? That needs a native DLL loaded into Explorer. A bug there crashes the taskbar and every folder window, so Ferry stays a separate, clearly named option.
 
 ## Why it is faster
 
@@ -30,8 +41,10 @@ Requires Node.js 22.18 or newer (TypeScript runs directly, with no build step).
 
 ```powershell
 npm install
-powershell -ExecutionPolicy Bypass -File scripts\install-shortcuts.ps1   # Desktop, Start menu, Send to
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1   # shortcuts, Send to, "Paste with Ferry"
 ```
+
+Everything is installed for your user only; no admin rights are needed. **To remove it**, double-click `Uninstall Ferry.cmd` or run `scripts\uninstall.ps1`. This removes the shortcuts and menu entries and stops Ferry. It doesn't touch your files, and it is safe to run twice.
 
 Then open **Ferry** from the Desktop. It opens http://localhost:8730.
 

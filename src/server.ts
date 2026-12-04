@@ -32,6 +32,7 @@ export function createFerryServer(opts: ServerOptions = {}) {
     shared: new Map<string, { id: string; path: string; name: string; size: number }>(),
     received: [] as { name: string; size: number; at: string }[],
     pending: [] as string[], // paths sent from Explorer's "Send to → Ferry"
+    pageSeen: 0, // last time an open Ferry tab asked for the job list
   };
 
   const server = http.createServer(async (req, res) => {
@@ -85,7 +86,11 @@ export function createFerryServer(opts: ServerOptions = {}) {
       if (url.pathname === '/' && req.method === 'GET') return send(200, await readFile(path.join(UI, 'pc.html')), 'text/html; charset=utf-8');
       if (url.pathname === '/api/drives') return send(200, await drives());
       if (url.pathname === '/api/list') return send(200, await listDir(url.searchParams.get('path') ?? ''));
-      if (url.pathname === '/api/jobs' && req.method === 'GET') return send(200, [...state.jobs.values()].map((j) => j.snapshot()).reverse());
+      if (url.pathname === '/api/status') return send(200, { ok: true, pageOpen: Date.now() - state.pageSeen < 10_000 });
+      if (url.pathname === '/api/jobs' && req.method === 'GET') {
+        state.pageSeen = Date.now();
+        return send(200, [...state.jobs.values()].map((j) => j.snapshot()).reverse());
+      }
       if (url.pathname === '/api/jobs' && req.method === 'POST') {
         const body = (await readJson(req)) as CopyOptions;
         if (!Array.isArray(body.sources) || !body.sources.length || typeof body.dest !== 'string' || !body.dest) return send(400, { error: 'Choose what to copy and where to' });
@@ -243,7 +248,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === HERE) {
   ferry.server.on('error', (e: NodeJS.ErrnoException) => {
     if (e.code === 'EADDRINUSE') {
       console.log('Ferry is already running: opening it.');
-      if (process.platform === 'win32') execFile('cmd', ['/c', 'start', '', 'http://localhost:8730']);
+      if (process.platform === 'win32' && !process.argv.includes('--no-open')) execFile('cmd', ['/c', 'start', '', 'http://localhost:8730']);
       process.exit(0);
     }
     throw e;
