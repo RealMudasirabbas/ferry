@@ -2,6 +2,8 @@
 
 Fast file copying for Windows, plus phone ↔ PC transfer over Wi-Fi. No cables and no cloud.
 
+**New here? Read [HOW-TO-USE.md](HOW-TO-USE.md)**: a step-by-step guide to installing and using Ferry.
+
 - **Copy or move** files and folders with many copies running at once. You can pause, resume, cancel and retry what failed. If a copy is interrupted, running it again picks up where it stopped. Optionally, Ferry checks every file with SHA-256 after copying.
 - **Phone to PC and PC to phone:** scan a QR code, and the phone's browser can send photos and videos to the PC or download files you shared. No app is needed on the phone.
 - Works from File Explorer: **Paste with Ferry** after Copy or Cut, or **right-click → Send to → Ferry (fast copy)**.
